@@ -1,0 +1,69 @@
+import wikipedia
+import tkinter as tk
+from tkinter import messagebox, scrolledtext
+
+def search_wikipedia():
+    query = entry.get().strip()
+    if not query:
+        messagebox.showerror("Error", "Please enter a search term.")
+        return
+    
+    try:
+        # Search and get page
+        page = wikipedia.page(query)
+        summary = page.summary[:5000] + "..." if len(page.summary) > 5000 else page.summary
+        result_text.delete(1.0, tk.END)
+        result_text.insert(tk.END, f"Title: {page.title}\n\nSummary:\n{summary}\n\nRelated Links:\n")
+        
+        # Display first 5 links
+        links = page.links[:5]
+        for link in links:
+            result_text.insert(tk.END, f"- {link}\n")
+        
+        # Store page for exploration
+        global current_page
+        current_page = page
+        
+    except wikipedia.exceptions.DisambiguationError as e:
+        messagebox.showinfo("Disambiguation", f"Multiple results found. Suggestions: {', '.join(e.options[:5])}")
+    except wikipedia.exceptions.PageError:
+        messagebox.showerror("Error", "Page not found. Try a different search.")
+    except Exception as e:
+        messagebox.showerror("Error", f"An error occurred: {str(e)}")
+
+def explore_link():
+    if not current_page:
+        messagebox.showerror("Error", "Search for a page first.")
+        return
+    
+    link_query = link_entry.get().strip()
+    if link_query in current_page.links:
+        entry.delete(0, tk.END)
+        entry.insert(0, link_query)
+        search_wikipedia()
+    else:
+        messagebox.showerror("Error", "Link not found in current page.")
+
+# GUI Setup
+root = tk.Tk()
+root.title("Wikipedia Explorer")
+root.geometry("600x500")
+
+tk.Label(root, text="Enter Wikipedia Topic:").pack(pady=5)
+entry = tk.Entry(root, width=50)
+entry.pack()
+
+tk.Button(root, text="Search", command=search_wikipedia).pack(pady=5)
+
+result_text = scrolledtext.ScrolledText(root, wrap=tk.WORD, height=15)
+result_text.pack(pady=10, padx=10, fill=tk.BOTH, expand=True)
+
+tk.Label(root, text="Explore a Link (from above):").pack(pady=5)
+link_entry = tk.Entry(root, width=50)
+link_entry.pack()
+
+tk.Button(root, text="Explore Link", command=explore_link).pack(pady=5)
+
+current_page = None
+
+root.mainloop()
